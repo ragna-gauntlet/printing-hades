@@ -6,6 +6,13 @@ rem For a newer release, change 27 below (winget search Corretto lists them all)
 
 title Install Java (Amazon Corretto 27)
 winget install --id Amazon.Corretto.27.JDK --exact --source winget --accept-package-agreements --accept-source-agreements
+rem winget sets errorlevel to 1 or more when something went wrong, for example a failed download,
+rem a cancelled install, or Java already being installed. Only report success when it really worked.
 echo.
-echo Done. Close this window and start windows.bat again, so it picks up the new Java.
+if errorlevel 1 (
+    echo winget reported a problem, see the messages above. If Java is already installed, you can ignore this.
+    echo Otherwise install Java 25 or newer by hand, for example from https://corretto.aws
+) else (
+    echo Done. Close this window and start windows.bat again, so it picks up the new Java.
+)
 pause

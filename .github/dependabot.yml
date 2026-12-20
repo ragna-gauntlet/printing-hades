@@ -2,12 +2,14 @@
 version: 2
 updates:
   # Dependency and plugin versions in build.gradle, and the Gradle wrapper.
-  # The wrapper is held at 9.8.1 on purpose: Kotlin 2.5.0 supports Gradle up to 9.8.1.
-  # Close a wrapper pull request until a newer Kotlin supports a newer Gradle.
   - package-ecosystem: gradle
     directory: "/"
     schedule:
       interval: weekly
+    ignore:
+      # The wrapper is held at 9.8.1 on purpose: Kotlin 2.5.0 supports Gradle up to 9.8.1.
+      # Remove this rule once a newer Kotlin supports a newer Gradle.
+      - dependency-name: "gradle-wrapper"
 
   # The versions of the actions used in .github/workflows
   - package-ecosystem: github-actions

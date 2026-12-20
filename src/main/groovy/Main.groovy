@@ -83,10 +83,12 @@ class Main {
         for (String problem : loaded.problems) {
             System.err.println("Warning: " + problem);
         }
-        System.out.println(Commands.execute(loaded.cards, words, confirmed));
-        // I only get here if execute didn't throw, so a failed command never saves.
+        String result = Commands.execute(loaded.cards, words, confirmed);
+        // I only get here if execute didn't throw, so a failed command never saves. The file is saved
+        // before the result is printed, so a success message only appears once the change is really stored.
         if (Commands.changesData(words.get(0))) {
             Cards.save(path, loaded.cards);
         }
+        System.out.println(result);
     }
 }

@@ -1,6 +1,6 @@
 # Puts the Groovydoc pages online with GitHub Pages, on every push to main.
 # One-time setup on GitHub: Settings > Pages > Source: GitHub Actions.
-# The site ends up at https://YOUR-USER.github.io/prepaid-printing-terminal/
+# The site ends up at https://ragna-gauntlet.github.io/printing-hades/
 name: Pages
 
 on:
@@ -26,7 +26,11 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      # persist-credentials: false keeps GitHub's access token out of the checked-out folder,
+      # so nothing the build runs can pick it up
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-java@v6
         with:

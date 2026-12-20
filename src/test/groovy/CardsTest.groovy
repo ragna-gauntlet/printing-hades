@@ -144,4 +144,32 @@ class CardsTest {
         assert TestSupport.errorOf { Cards.find(cards, "card9") } != null;
         assert TestSupport.errorOf { Cards.find(cards, "") } != null;
     }
+
+    // A line with an extra semicolon at the end is not a valid record.
+    @Test
+    void anExtraSemicolonAtTheEndIsRejected() {
+        String path = TestSupport.fileWith("123456789015;0000 0000 0101 0000 0000 0000;");
+        Cards.Loaded loaded = Cards.load(path);
+        assert loaded.cards.isEmpty();
+        assert loaded.problems.get(0).contains("expected CARD_ID;BALANCE_BCD");
+    }
+
+    // Some editors start a file with an invisible byte order mark. The first card must still load.
+    @Test
+    void aByteOrderMarkDoesNotHideTheFirstCard() {
+        String path = TestSupport.fileWith("\uFEFF123456789015;0000 0000 0101 0000 0000 0000");
+        Cards.Loaded loaded = Cards.load(path);
+        assert loaded.problems.isEmpty();
+        assert loaded.cards.get(0).id == "123456789015";
+    }
+
+    // Saving goes through a temporary file. Afterwards the file holds the new data and no temporary file is left.
+    @Test
+    void savingReplacesTheFileAndLeavesNoTemporaryFile() {
+        String path = TestSupport.fileWith("123456789015;0000 0000 0000 0000 0000 0000");
+        List<Card> cards = TestSupport.sampleCards();
+        Cards.save(path, cards);
+        assert Cards.load(path).cards.size() == 3;
+        assert !new File(path + ".tmp").exists();
+    }
 }
