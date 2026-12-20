@@ -1,0 +1,25 @@
+<html>
+<body>
+<p>Code documentation for the Prepaid Printing Terminal, a console application for a printing centre written for the
+Computer Architecture software project. Card balances are stored as BCD in <code>cards.txt</code>, and every
+calculation on a balance goes through a 16-bit software ALU with shift-and-add multiplication and restoring division.</p>
+
+<p>The project description, build instructions and test results are in the <a href="readme.html">README</a>.
+The <a href="walkthrough.html">walkthrough</a> explains the code file by file, with complete traces of the
+multiplication and division algorithms. (Both pages are part of the online version of these docs.)</p>
+
+<h2>Suggested reading order</h2>
+<ol>
+<li><b>Alu</b>: the single entry point <code>execute</code>, then <code>multiply</code> and <code>divide</code>.</li>
+<li><b>Convert</b>: BCD to binary and back, and amounts in lei, all built on the ALU.</li>
+<li><b>Luhn</b>: the card number check.</li>
+<li><b>Cards</b>: loading, validating and saving <code>cards.txt</code>.</li>
+<li><b>Commands</b>: every user action, shared by the menu and the command line.</li>
+<li><b>Tui</b> and <b>Main</b>: the menu and the entry point.</li>
+</ol>
+
+<p>The data types <code>Op</code>, <code>Status</code>, <code>AluResult</code>, <code>Card</code> and
+<code>UserError</code> are written in Kotlin, in <code>src/main/kotlin/Types.kt</code>, and are not part of
+these pages.</p>
+</body>
+</html>

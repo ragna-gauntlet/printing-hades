@@ -1,0 +1,49 @@
+# Publishes a release: builds the program and attaches the ready-to-run folder, zipped, to a GitHub release.
+name: Release
+
+# Runs when a tag that starts with v is pushed, for example:
+#   git tag v1.0
+#   git push origin v1.0
+on:
+  push:
+    tags:
+      - 'v*'
+
+# Creating a release needs write access to the repository's contents.
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      # the same setup as in build.yml
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - run: chmod +x gradlew
+
+      # a release is only made when the build and all the tests pass
+      - run: ./gradlew build
+
+      # build/standalone is the ready-to-run folder: the jar, the start scripts for Windows, macOS and Linux,
+      # install-java.bat and cards.txt. It is zipped as printing-terminal-v1.0.zip (with the tag name), and
+      # zip keeps the executable mark on macos.command and linux.sh. -9 is the strongest Deflate level,
+      # which is still a standard zip that Windows 10 and every other system can open.
+      - name: Zip the ready-to-run folder
+        run: |
+          cd build/standalone
+          zip -9 -r "../printing-terminal-$GITHUB_REF_NAME.zip" .
+
+      # gh is GitHub's command line tool, which is installed on the runner. The tag name is the release name.
+      # GitHub adds the "Source code" .zip and .tar.gz to the release by itself.
+      - name: Create the release and attach the zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "build/printing-terminal-$GITHUB_REF_NAME.zip" --title "$GITHUB_REF_NAME" --generate-notes

@@ -1,0 +1,53 @@
+# Builds the project and runs the tests on GitHub's servers, so every push shows at once whether it works.
+name: Build
+
+# When it runs: on every push, on every pull request, and by hand from the Actions tab.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# The job only reads the repository. It does not need any write permission.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # a fresh Ubuntu machine for every run
+    runs-on: ubuntu-latest
+    steps:
+      # get the code
+      - uses: actions/checkout@v7
+
+      # install Java 25 (the Temurin build)
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+
+      # Gradle with caching of downloaded files, so later runs are faster
+      - uses: gradle/actions/setup-gradle@v6
+
+      # git on Windows can drop the executable bit of gradlew
+      - run: chmod +x gradlew
+
+      # compiles Kotlin and Groovy, runs all the tests
+      - run: ./gradlew build
+
+      # one real command through the packaged program
+      - run: ./gradlew --quiet run --args="list"
+
+      # keep the finished program zip, so it can be downloaded from the run page
+      - uses: actions/upload-artifact@v7
+        with:
+          name: printing-terminal
+          path: build/distributions/*.zip
+
+      # only when something above failed: the test report and the CodeNarc report, to see what failed and why
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: test-report
+          path: |
+            build/reports/tests/test
+            build/reports/codenarc
