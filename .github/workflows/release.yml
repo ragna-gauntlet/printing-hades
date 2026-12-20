@@ -1,15 +1,15 @@
-# Publishes a release: builds the program and attaches the ready-to-run folder, zipped, to a GitHub release.
+# Adds the ready-to-run program to a release, right after the release is published.
 name: Release
 
-# Runs when a tag that starts with v is pushed, for example:
-#   git tag v1.0
-#   git push origin v1.0
+# Runs when a release is published, made either way:
+#   on the website: Releases > Draft a new release > choose a new tag such as v1.1 > Publish release
+#   on the command line: gh release create v1.1 --generate-notes
+# GitHub adds the "Source code" .zip and .tar.gz to every release by itself.
 on:
-  push:
-    tags:
-      - 'v*'
+  release:
+    types: [published]
 
-# Creating a release needs write access to the repository's contents.
+# Uploading a file to a release needs write access to the repository's contents.
 permissions:
   contents: write
 
@@ -17,8 +17,12 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      # the same setup as in build.yml
+      # the same setup as in build.yml. checkout takes the code at the release's tag.
+      # persist-credentials: false keeps GitHub's access token out of the checked-out folder, so the build
+      # can't pick up the token with write access. Only the upload step at the end gets it, through GH_TOKEN.
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-java@v6
         with:
@@ -29,11 +33,11 @@ jobs:
 
       - run: chmod +x gradlew
 
-      # a release is only made when the build and all the tests pass
+      # the program is only attached when the build and all the tests pass
       - run: ./gradlew build
 
       # build/standalone is the ready-to-run folder: the jar, the start scripts for Windows, macOS and Linux,
-      # install-java.bat and cards.txt. It is zipped as printing-terminal-v1.0.zip (with the tag name), and
+      # install-java.bat and cards.txt. It is zipped as printing-terminal-v1.1.zip (with the tag name), and
       # zip keeps the executable mark on macos.command and linux.sh. -9 is the strongest Deflate level,
       # which is still a standard zip that Windows 10 and every other system can open.
       - name: Zip the ready-to-run folder
@@ -41,9 +45,9 @@ jobs:
           cd build/standalone
           zip -9 -r "../printing-terminal-$GITHUB_REF_NAME.zip" .
 
-      # gh is GitHub's command line tool, which is installed on the runner. The tag name is the release name.
-      # GitHub adds the "Source code" .zip and .tar.gz to the release by itself.
-      - name: Create the release and attach the zip
+      # gh is GitHub's command line tool, which is installed on the runner. It adds the zip to the release
+      # that started this run. --clobber replaces the file if the workflow is run again for the same release.
+      - name: Attach the zip to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "build/printing-terminal-$GITHUB_REF_NAME.zip" --title "$GITHUB_REF_NAME" --generate-notes
+        run: gh release upload "$GITHUB_REF_NAME" "build/printing-terminal-$GITHUB_REF_NAME.zip" --clobber --repo "$GITHUB_REPOSITORY"

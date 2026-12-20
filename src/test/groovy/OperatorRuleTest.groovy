@@ -1,6 +1,9 @@
 import groovy.io.FileType
 import org.junit.jupiter.api.Test
 
+import java.util.regex.Matcher
+import java.util.regex.Pattern
+
 // The brief forbids the multiplication, division and remainder operators anywhere in the program.
 // This test reads every source file, blanks out comments and string literals, and fails when one of
 // the three characters is left in the code. It is a text check, not a parser, which is enough here.
@@ -8,6 +11,10 @@ class OperatorRuleTest {
     // The three characters the brief forbids as operators. They only appear in this file inside strings and comments,
     // which the check ignores.
     static final List<String> FORBIDDEN = ["*", "/", "%"];
+
+    // An expression inside a double-quoted string, like the cost in "${cost} lei". That part is real code that runs,
+    // so it has to be checked too. The (?<!\\) at the start skips an escaped \${, which is plain text.
+    static final Pattern INTERPOLATION = Pattern.compile('(?<!\\\\)\\$\\{([^}]*)\\}');
 
     // The source text with comments and string literals replaced by spaces. Newlines stay, so line numbers match.
     static String codeOnly(String text) {
@@ -34,10 +41,23 @@ class OperatorRuleTest {
             }
             String piece = text.substring(i, end);
             // A skipped piece becomes spaces, but its line breaks stay, so the line numbers in a report match the file.
-            code.append(skipped ? piece.replaceAll("[^\n]", " ") : piece);
+            code.append(skipped ? blank(piece) : piece);
             i = end;
         }
         return code.toString();
+    }
+
+    // Replaces a comment or string with spaces, keeping its line breaks. In a double-quoted string, the code inside
+    // each ${...} is kept, because it runs like any other code and must not hide a forbidden operator.
+    static String blank(String piece) {
+        StringBuilder out = new StringBuilder(piece.replaceAll("[^\n]", " "));
+        if (piece.startsWith("\"")) {
+            Matcher m = INTERPOLATION.matcher(piece);
+            while (m.find()) {
+                out.replace(m.start(1), m.end(1), m.group(1));
+            }
+        }
+        return out.toString();
     }
 
     // The position where the current line ends, or the end of the text.
@@ -97,5 +117,13 @@ class OperatorRuleTest {
         assert code.count("*") == 1;
         assert code.count("/") == 1;
         assert code.count("%") == 0;
+    }
+
+    // Code inside ${...} in a double-quoted string is checked. An escaped \${...} and a single-quoted string are not.
+    @Test
+    void theCheckSeesOperatorsInsideStringExpressions() {
+        assert codeOnly('String s = "${a * b} lei";').count("*") == 1;
+        assert codeOnly('String s = "\\${a * b} lei";').count("*") == 0;
+        assert codeOnly("String s = '\${a * b} lei';").count("*") == 0;
     }
 }

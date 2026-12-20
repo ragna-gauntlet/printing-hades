@@ -1,4 +1,6 @@
 import groovy.transform.CompileStatic
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.regex.Pattern
 
 /**
@@ -76,7 +78,13 @@ class Cards {
         List<Card> cards = new ArrayList<Card>();            // an empty growable array
         List<String> problems = new ArrayList<String>();
         for (int i = 0; i < lines.size(); i++) {
-            String line = lines.get(i).trim();               // trim removes spaces at both ends, and a stray carriage return
+            String line = lines.get(i);
+            // Some editors put an invisible byte order mark (BOM, the character FEFF) at the very start of a
+            // file. trim doesn't remove it, so without this the first card's ID would fail the check.
+            if (i == 0 && line.startsWith("﻿")) {
+                line = line.substring(1);
+            }
+            line = line.trim();                              // trim removes spaces at both ends, and a stray carriage return
             // Skip blank lines and comment lines. continue jumps to the next turn of the loop, like in C.
             if (line.isEmpty() || line.startsWith("#")) {
                 continue;
@@ -99,7 +107,9 @@ class Cards {
 
     /** Turns one line of the file into a Card. Any problem throws a UserError saying what's wrong with the line. */
     private static Card parseRecord(String line) {
-        String[] parts = line.split(";");                    // cut the line at the semicolon: the ID and the balance
+        // Cut the line at the semicolon: the ID and the balance. The -1 keeps empty parts at the end,
+        // so a line with an extra semicolon at the end has three parts and is rejected.
+        String[] parts = line.split(";", -1);
         if (parts.length != 2) {
             throw new UserError("expected CARD_ID;BALANCE_BCD");
         }
@@ -111,16 +121,24 @@ class Cards {
     /**
      * Writes every card and its current balance back to the file, in the same BCD format.
      * The whole file is rewritten, so comments and rejected lines from the old file are gone.
-     * The text is built in memory first and then saved in one go.
+     *
+     * <p>The text goes into a temporary file next to cards.txt first, and only when that has been written
+     * completely does it replace cards.txt, in one step. If the program is stopped or the disk fails halfway,
+     * the old cards.txt is still there, untouched, instead of a half-written or empty file.</p>
      */
     static void save(String path, List<Card> cards) {
         StringBuilder text = new StringBuilder("# CARD_ID;BALANCE_BCD\n");    // a StringBuilder is a string that can grow
         for (Card card : cards) {
             text.append(card.id).append(";").append(Convert.toBcd(card.balance)).append("\n");
         }
+        File target = new File(path).getAbsoluteFile();
+        File temp = new File(target.getParentFile(), target.getName() + ".tmp");
         try {
-            new File(path).write(text.toString(), "UTF-8");
+            temp.write(text.toString(), "UTF-8");
+            // ATOMIC_MOVE swaps the files in a single step, so nothing can ever see a half-finished cards.txt
+            Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException e) {
+            temp.delete();                                   // don't leave a half-written temporary file behind
             throw new UserError("cannot save " + e.getMessage());
         }
     }
