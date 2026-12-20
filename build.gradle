@@ -23,7 +23,7 @@ repositories {
 
 dependencies {
     // implementation: needed to compile and to run. This is the Groovy library that every Groovy program needs at run time.
-    implementation 'org.apache.groovy:groovy:5.1.2'
+    implementation 'org.apache.groovy:groovy:6.0.1'
 
     // testImplementation: only for the tests. The platform line sets every JUnit part to version 6.1.3.
     // junit-jupiter is the test library (it provides @Test). testRuntimeOnly adds the part that Gradle uses to start
