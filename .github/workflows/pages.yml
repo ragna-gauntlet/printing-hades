@@ -1,0 +1,67 @@
+# Puts the Groovydoc pages online with GitHub Pages, on every push to main.
+# One-time setup on GitHub: Settings > Pages > Source: GitHub Actions.
+# The site ends up at https://YOUR-USER.github.io/prepaid-printing-terminal/
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Pages needs to write the site, and id-token proves to GitHub that this workflow is allowed to.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Only one deploy at a time. A newer push waits instead of cancelling one that is half done.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - run: chmod +x gradlew
+
+      # makes the pages in build/docs/groovydoc
+      - run: ./gradlew groovydoc
+
+      # pandoc turns Markdown into HTML. It isn't on the runner by default, so install it first.
+      - name: Install pandoc
+        run: sudo apt-get update && sudo apt-get install -y pandoc
+
+      # README.md and WALKTHROUGH.md become readme.html and walkthrough.html next to the code docs.
+      # -f gfm reads GitHub's Markdown, so tables and the contents links work like on GitHub.
+      # --standalone makes a complete page, pagetitle sets the browser tab title, and the
+      # style sheet keeps the text readable. The screenshots in docs/ are copied along with them.
+      - name: Convert README and WALKTHROUGH
+        run: |
+          site=build/docs/groovydoc
+          cp -r docs "$site/docs"
+          cp config/groovydoc/markdown.css "$site/markdown.css"
+          pandoc README.md -f gfm --standalone --css markdown.css \
+            --metadata pagetitle="Prepaid Printing Terminal: README" -o "$site/readme.html"
+          pandoc WALKTHROUGH.md -f gfm --standalone --css markdown.css \
+            --metadata pagetitle="Prepaid Printing Terminal: walkthrough" -o "$site/walkthrough.html"
+
+      # hands the folder to GitHub Pages, then publishes it
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/docs/groovydoc
+
+      - id: deploy
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,17 @@
+# How git treats line endings and binary files.
+
+# Text files: git decides, and stores them with LF line endings in the repository.
+* text=auto
+# gradlew is a shell script. It needs LF on every system, or Linux and macOS cannot run it.
+gradlew text eol=lf
+# Windows batch files need CRLF.
+*.bat text eol=crlf
+# macos.command is a shell script for macOS, so it needs LF like gradlew.
+*.command text eol=lf
+# linux.sh is a shell script for Linux, so it needs LF too.
+*.sh text eol=lf
+# Binary files: never convert them, and never try to show a text diff.
+*.jar binary
+*.png binary
+*.jpeg binary
+*.webp binary

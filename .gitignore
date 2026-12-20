@@ -1,0 +1,29 @@
+# Files made by building or by an editor. They don't belong in the repository.
+
+# Gradle's working folder and caches
+.gradle/
+# compiled classes, test reports, the packaged program and the standalone jar
+build/
+# Kotlin's working folder
+.kotlin/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+out/
+# VS Code and Eclipse
+.vscode/
+bin/
+.classpath
+.project
+.settings/
+
+# Obsidian, when the folder is opened as a vault
+.obsidian/
+
+# files the operating system makes in folders
+.DS_Store
+Thumbs.db
+
+# copies of cards.txt made for trying commands, as in the demo
+demo.txt

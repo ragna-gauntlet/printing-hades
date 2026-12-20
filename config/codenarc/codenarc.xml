@@ -1,0 +1,41 @@
+<!--
+  codenarc.xml: which CodeNarc rules check the Groovy code. CodeNarc runs as part of ./gradlew build,
+  and the build fails when a rule is broken. The report says which file, which line and why:
+  build/reports/codenarc/main.html for the program and build/reports/codenarc/test.html for the tests.
+
+  Only the rule groups that find real mistakes are used (empty blocks, unused code, swallowed errors and so on).
+  The style groups are left out, because the code is written in a C-like style on purpose,
+  with semicolons and return statements. The few rules turned off below each say why.
+-->
+<ruleset xmlns="http://codenarc.org/ruleset/1.0">
+    <!-- likely bugs: empty blocks, comparing a value with itself, dead code and similar -->
+    <ruleset-ref path="rulesets/basic.xml">
+        <!-- (x & 1) == 1 tests whether x is odd. It is used on purpose, because the brief forbids the remainder operator -->
+        <exclude name="BitwiseOperatorInConditional"/>
+    </ruleset-ref>
+    <!-- if, else, for and while always use braces -->
+    <ruleset-ref path="rulesets/braces.xml"/>
+    <!-- errors that are swallowed or thrown in a way that loses information -->
+    <ruleset-ref path="rulesets/exceptions.xml"/>
+    <!-- unused, duplicate and wrong imports -->
+    <ruleset-ref path="rulesets/imports.xml"/>
+    <!-- unused variables, fields, parameters and private methods -->
+    <ruleset-ref path="rulesets/unused.xml"/>
+    <!-- names of classes, methods, fields and variables -->
+    <ruleset-ref path="rulesets/naming.xml"/>
+    <!-- mistakes in JUnit tests, such as a test that can never fail -->
+    <ruleset-ref path="rulesets/junit.xml">
+        <!-- OperatorRuleTest keeps its list of forbidden characters as a public constant -->
+        <exclude name="JUnitPublicProperty"/>
+    </ruleset-ref>
+    <!-- mistakes with threads -->
+    <ruleset-ref path="rulesets/concurrency.xml"/>
+    <!-- security problems -->
+    <ruleset-ref path="rulesets/security.xml">
+        <!-- these three are meant for server programs (Enterprise Java Beans), not for a command-line program:
+             a command-line program must use System.exit for its exit code, and reads and writes files on purpose -->
+        <exclude name="JavaIoPackageAccess"/>
+        <exclude name="SystemExit"/>
+        <exclude name="FileCreateTempFile"/>
+    </ruleset-ref>
+</ruleset>
