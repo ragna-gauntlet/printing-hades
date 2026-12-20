@@ -1,9 +1,0 @@
-// settings.gradle: settings that Gradle reads before build.gradle.
-
-// Lets Gradle download Java 25 by itself when it is not installed. The plugin is found by its id and version.
-plugins {
-    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
-}
-
-// The name of the project. It appears in the names of the build outputs.
-rootProject.name = 'printing-terminal'
